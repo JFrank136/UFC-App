@@ -1,4 +1,5 @@
 import React from 'react';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import styles from '../../styles/Events.module.css';
 import { isPPV } from '../../utils/eventHelpers';
 
@@ -10,11 +11,24 @@ const getDateParts = (dateString) => {
   };
 };
 
-const EventListSidebar = ({ sortedEvents, selectedEventKey, onSelectEvent }) => {
+const EventListSidebar = ({ sortedEvents, selectedEventKey, onSelectEvent, collapsed, onToggleCollapsed }) => {
+  if (collapsed) {
+    return (
+      <div className={styles.desktopSidebarRail}>
+        <button type="button" className={styles.desktopSidebarToggle} onClick={onToggleCollapsed} aria-label="Show event list" title="Show event list">
+          <PanelLeftOpen size={18} />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.desktopSidebar}>
       <div className={styles.desktopSidebarHead}>
         <div className={styles.desktopSidebarTitle}>Events</div>
+        <button type="button" className={styles.desktopSidebarToggle} onClick={onToggleCollapsed} aria-label="Hide event list" title="Hide event list">
+          <PanelLeftClose size={18} />
+        </button>
       </div>
       <div className={styles.desktopSidebarCount}>{sortedEvents.length} events</div>
 

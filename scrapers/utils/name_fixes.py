@@ -264,5 +264,8 @@ UFC_ROSTER = {
     "Noah Gugnon": "https://www.ufc.com/athlete/noah-gugnon",
     "RJ Harris": "https://www.ufc.com/athlete/rj-harris",
     "Vlasto Čepo": "https://www.ufc.com/athlete/vlasto-cepo",
-    "Gable Steveson": "https://www.ufc.com/athlete/gable-steveson"
+    "Gable Steveson": "https://www.ufc.com/athlete/gable-steveson",
+    "Roque Conceição": "https://www.ufc.com/athlete/roque-conceicao",
+    "Nilson Rojas": "https://www.ufc.com/athlete/nilson-rojas",
+    "Quentin Pasley": "https://www.ufc.com/athlete/quentin-pasley"
 }
