@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import styles from '../../styles/Events.module.css';
-import { getRecentFights } from '../../utils/eventHelpers';
+import RecentFightsColumn from './RecentFightsColumn';
 import { getStrikePlacement, POSITION_LABELS, TARGET_LABELS } from '../../utils/eventsDesktopHelpers';
 
 const SILHOUETTE_SHAPES = [
@@ -34,15 +34,22 @@ const BodySilhouette = ({ targetPlacement, fillClass }) => (
   </svg>
 );
 
-const PositionColumn = ({ fighter, barFillClass }) => {
-  const position = getStrikePlacement(fighter, 'sig_strikes_by_position', POSITION_LABELS);
+// Both fighters share one label column, so their percentages sit side by side
+const PositionCompare = ({ f1, f2 }) => {
+  const left = getStrikePlacement(f1, 'sig_strikes_by_position', POSITION_LABELS);
+  const right = getStrikePlacement(f2, 'sig_strikes_by_position', POSITION_LABELS);
   return (
-    <div className={styles.placementCol}>
-      {position.map((item) => (
-        <div key={item.label}>
-          <div className={styles.placementItemTop}><span>{item.label}</span><b>{item.pct}%</b></div>
+    <div className={styles.placementWrap}>
+      {left.map((item, i) => (
+        <div key={item.label} className={styles.placementRow}>
+          <div className={`${styles.placementBar} ${styles.placementBarLeft}`}>
+            <div className={styles.placementBarFill} style={{ width: `${item.pct}%` }} />
+          </div>
+          <b className={styles.placementPctLeft}>{item.pct}%</b>
+          <span className={styles.placementLabel}>{item.label}</span>
+          <b>{right[i].pct}%</b>
           <div className={styles.placementBar}>
-            <div className={barFillClass} style={{ width: `${item.pct}%` }} />
+            <div className={styles.placementBarFillAlt} style={{ width: `${right[i].pct}%` }} />
           </div>
         </div>
       ))}
@@ -50,44 +57,24 @@ const PositionColumn = ({ fighter, barFillClass }) => {
   );
 };
 
-const TargetColumn = ({ fighter, silhouetteFillClass }) => {
-  const target = getStrikePlacement(fighter, 'sig_strikes_by_target', TARGET_LABELS);
+const TargetCompare = ({ f1, f2 }) => {
+  const left = getStrikePlacement(f1, 'sig_strikes_by_target', TARGET_LABELS);
+  const right = getStrikePlacement(f2, 'sig_strikes_by_target', TARGET_LABELS);
   return (
-    <div className={styles.silhouetteCol}>
-      <BodySilhouette targetPlacement={target} fillClass={silhouetteFillClass} />
-      <div className={styles.targetList}>
-        {target.map((item) => (
+    <div className={styles.targetCompare}>
+      <BodySilhouette targetPlacement={left} fillClass={styles.silFillGold} />
+      <div>
+        {left.map((item, i) => (
           <div key={item.label} className={styles.targetRow}>
-            <span className={styles.targetRegion}>{item.label}</span>
-            <span className={styles.targetLeader} />
             <span className={styles.targetCount}>{item.count}</span>
             <span className={styles.targetPct}>{item.pct}%</span>
+            <span className={styles.targetRegion}>{item.label}</span>
+            <span className={styles.targetPct}>{right[i].pct}%</span>
+            <span className={styles.targetCount}>{right[i].count}</span>
           </div>
         ))}
       </div>
-    </div>
-  );
-};
-
-const LastFightsColumn = ({ fighter }) => {
-  const recentFights = getRecentFights(fighter, 5);
-  return (
-    <div className={styles.cmpRfCol}>
-      {recentFights.map((fight, i) => (
-        <div key={i} className={styles.cmpRfItem}>
-          <div className={`${styles.cmpRfChip} ${fight.result?.toLowerCase() === 'win' ? styles.cmpRfChipWin : styles.cmpRfChipLoss}`}>
-            {fight.result?.charAt(0)?.toUpperCase() || '?'}
-          </div>
-          <div>
-            <div className={styles.cmpRfOpp}>{fight.opponent}</div>
-            <div className={styles.cmpRfMeta}>
-              {fight.method?.replace(/\([^)]*\)/g, '').trim() || 'N/A'}
-              {fight.fight_date ? ` · ${new Date(`${fight.fight_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}` : ''}
-            </div>
-          </div>
-        </div>
-      ))}
-      {recentFights.length === 0 && <div className={styles.cmpRfMeta}>No recent fights</div>}
+      <BodySilhouette targetPlacement={right} fillClass={styles.silFillPersonal} />
     </div>
   );
 };
@@ -107,20 +94,16 @@ const FightBreakdownPanel = ({ fight, onBack }) => {
         <div className={styles.cmpName}>{f2.name}</div>
 
         <div className={styles.cmpSection}>Where strikes land · position</div>
-        <div className={styles.placementWrap}>
-          <PositionColumn fighter={f1} barFillClass={styles.placementBarFill} />
-          <PositionColumn fighter={f2} barFillClass={styles.placementBarFillAlt} />
-        </div>
+        <PositionCompare f1={f1} f2={f2} />
 
         <div className={styles.cmpSection}>Where strikes land · target</div>
-        <div className={styles.placementWrap}>
-          <TargetColumn fighter={f1} silhouetteFillClass={styles.silFillGold} />
-          <TargetColumn fighter={f2} silhouetteFillClass={styles.silFillPersonal} />
-        </div>
+        <TargetCompare f1={f1} f2={f2} />
 
         <div className={styles.cmpSection}>Last 5 fights</div>
-        <LastFightsColumn fighter={f1} />
-        <LastFightsColumn fighter={f2} />
+        <div className={styles.cmpRfPair}>
+          <RecentFightsColumn fighter={f1} limit={5} />
+          <RecentFightsColumn fighter={f2} limit={5} />
+        </div>
       </div>
     </div>
   );

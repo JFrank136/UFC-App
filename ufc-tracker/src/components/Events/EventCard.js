@@ -1,15 +1,14 @@
 import React from 'react';
 import { Calendar, Clock, MapPin, ChevronDown, ChevronUp, Users, ChevronLeft, ChevronRight } from 'lucide-react';
-import FightCard from './FightCard';
+import FightList from './FightList';
 import styles from '../../styles/EventCard.module.css';
+import listStyles from '../../styles/Events.module.css';
 
 const EventCard = ({ 
   eventKey, 
   eventData, 
   isExpanded, 
-  expandedFights, 
   toggleEvent, 
-  toggleFight, 
   activeCardSections, 
   setActiveCardSections 
 }) => {
@@ -288,19 +287,10 @@ const EventCard = ({
               </button>
             </div>
             
-            <div className={styles.fightsList}>
+            <div className={`${styles.fightsList} ${listStyles.phoneList}`}>
               {Object.entries(sectionedFights).map(([sectionName, sectionFights]) => (
                 sectionFights.length > 0 && (activeCardSections[eventKey] || 'Main Card') === sectionName && (
-                  <div key={sectionName}>
-                    {sectionFights.map(fight => (
-                      <FightCard 
-                        key={fight.id} 
-                        fight={fight} 
-                        isExpanded={expandedFights.has(fight.id)}
-                        onToggle={() => toggleFight(fight.id)}
-                      />
-                    ))}
-                  </div>
+                  <FightList key={sectionName} fights={sectionFights} allFights={eventData.fights} />
                 )
               ))}
             </div>

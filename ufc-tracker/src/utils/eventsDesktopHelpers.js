@@ -30,17 +30,51 @@ export const getFinishRateBreakdown = (fighter, type = 'all') => {
   else if (type === 'losses') fights = history.filter((f) => f.result?.toLowerCase() === 'loss');
 
   const total = fights.length;
-  if (total === 0) return { ko: 0, sub: 0, dec: 0, total: 0 };
-
   const countByMethod = (pattern) =>
     fights.filter((f) => f.method?.toLowerCase().match(pattern)).length;
 
+  const ko = countByMethod(METHOD_PATTERNS.ko);
+  const sub = countByMethod(METHOD_PATTERNS.sub);
+  const dec = countByMethod(METHOD_PATTERNS.dec);
+  const share = (count) => (total ? Math.round((count / total) * 100) : 0);
+
   return {
-    ko: Math.round((countByMethod(METHOD_PATTERNS.ko) / total) * 100),
-    sub: Math.round((countByMethod(METHOD_PATTERNS.sub) / total) * 100),
-    dec: Math.round((countByMethod(METHOD_PATTERNS.dec) / total) * 100),
+    ko: share(ko),
+    sub: share(sub),
+    dec: share(dec),
     total,
+    // "other" covers DQs and no-contests, so the counts always add up to total
+    counts: { ko, sub, dec, other: Math.max(total - ko - sub - dec, 0) },
   };
+};
+
+export const STRIKING_STATS = [
+  { key: 'sig_strikes_landed_per_min', label: 'Landed / min', short: 'Landed' },
+  { key: 'sig_strikes_absorbed_per_min', label: 'Absorbed / min', short: 'Absorbed', lowerIsBetter: true },
+  { key: 'sig_str_defense', label: 'Defense', short: 'Defense', percent: true },
+  { key: 'striking_accuracy', label: 'Accuracy', short: 'Accuracy', percent: true },
+  { key: 'knockdown_avg', label: 'Knockdown avg', short: 'Knockdowns' },
+];
+
+export const GRAPPLING_STATS = [
+  { key: 'takedown_avg_per_15min', label: 'Takedowns / 15', short: 'Takedowns' },
+  { key: 'takedown_defense', label: 'TD defense', short: 'TD defense', percent: true },
+  { key: 'takedown_accuracy', label: 'TD accuracy', short: 'TD accuracy', percent: true },
+  { key: 'submission_avg_per_15min', label: 'Subs / 15', short: 'Subs' },
+];
+
+/**
+ * What a full-length radar spoke stands for, per stat: 100 for percentages,
+ * otherwise the highest value among the fighters on this card.
+ */
+export const getStatScales = (fights) => {
+  const fighters = (fights || []).flatMap((f) => [f.fighter1_data, f.fighter2_data]).filter(Boolean);
+  return [...STRIKING_STATS, ...GRAPPLING_STATS].reduce((scales, stat) => {
+    scales[stat.key] = stat.percent
+      ? 100
+      : Math.max(...fighters.map((f) => parseFloat(f[stat.key]) || 0), 0.01);
+    return scales;
+  }, {});
 };
 
 const DIVISION_ABBREVIATIONS = {
@@ -115,3 +149,18 @@ export const TARGET_LABELS = [
   { key: 'body', label: 'Body' },
   { key: 'leg', label: 'Leg' },
 ];
+
+const isPoundForPound = (ranking) => ranking.division?.toLowerCase().includes('pound-for-pound');
+
+export const getP4PRank = (fighter) => (fighter?.rankings || []).find(isPoundForPound)?.rank ?? null;
+
+/** "KO · R2 4:05 · Oct 25" for a fight_history row; missing parts are skipped. */
+export const formatFightMeta = (fight) => {
+  const method = fight.method?.replace(/\([^)]*\)/g, '').trim() || 'N/A';
+  const ending = fight.round ? `R${fight.round}${fight.time ? ` ${fight.time}` : ''}` : '';
+  const month = fight.fight_date
+    ? new Date(`${fight.fight_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+    : '';
+  return [method, ending, month].filter(Boolean).join(' \u00b7 ');
+};
+

@@ -169,7 +169,8 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.desktopWrap[data-theme="dark"] {
+.desktopWrap[data-theme="dark"],
+.eventsContainer[data-theme="dark"] .phoneList {
   --bg: #05070c;
   --card: #151d31;
   --text: #f5f7fa;
@@ -179,11 +180,11 @@
   --portrait: #212c47;
   --line: #262f47;
   --chipOnInk: #05070c;
-  background: var(--bg);
   color: var(--text);
 }
 
-.desktopWrap[data-theme="light"] {
+.desktopWrap[data-theme="light"],
+.eventsContainer[data-theme="light"] .phoneList {
   --bg: #dde3ed;
   --card: #ffffff;
   --text: #1e293b;
@@ -193,9 +194,10 @@
   --portrait: #e2e8f0;
   --line: #e7eaef;
   --chipOnInk: #ffffff;
-  background: var(--bg);
   color: var(--text);
 }
+
+.desktopWrap[data-theme] { background: var(--bg); }
 
 .desktopSidebar {
   width: 420px;
@@ -204,6 +206,24 @@
   overflow-y: auto;
   padding: 1.5rem 0 2rem;
 }
+
+.desktopSidebarRail {
+  flex: 0 0 auto;
+  border-right: 1px solid var(--line);
+  padding: 1.5rem 0.5rem;
+}
+
+.desktopSidebarToggle {
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.desktopSidebarToggle:hover { background: var(--card); color: var(--text); }
 
 .desktopSidebarHead {
   display: flex;
@@ -296,7 +316,6 @@
 .desktopDetail {
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
   padding: 1.75rem 2rem 3rem;
 }
 
@@ -372,6 +391,33 @@
   outline: 1px solid var(--gold);
 }
 
+/* The open row stays in view so it can be clicked shut from anywhere in the card */
+.desktopFightRow[aria-expanded="true"] {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.desktopFightDetail { margin-bottom: 1rem; }
+
+.desktopFightDetail .cmpCard { margin-bottom: 0.5rem; }
+
+.desktopCollapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0.55rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--mute);
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .desktopFightRowTag {
   font-size: 0.65rem;
   color: var(--mute);
@@ -381,18 +427,68 @@
 }
 
 .desktopFightRowAvatar {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 6px;
-  object-fit: cover;
+  overflow: hidden;
   background: var(--portrait);
   flex: 0 0 auto;
 }
 
-.desktopFightRowName {
-  flex: 1;
+.desktopFightRowAvatar > span {
+  display: block;
+  line-height: 44px;
+  text-align: center;
+  color: var(--mute);
+}
+
+/* Source is a 460x700 full-body cutout: double width, pinned to the top, frames the head */
+.desktopFightRowAvatar img {
+  display: block;
+  width: 200%;
+  max-width: none;
+  height: auto;
+  margin-left: -50%;
+}
+
+/* Fight list row: the two corners mirror each other around the division */
+.faceSide {
+  flex: 1 1 0;
   min-width: 0;
-  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.faceSideRight { flex-direction: row-reverse; text-align: right; }
+.faceText { min-width: 0; }
+
+.faceName {
+  display: block;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.05;
+}
+
+.faceMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--mute);
+}
+
+.faceSideRight .faceMeta { justify-content: flex-end; }
+.faceRank { color: var(--gold); font-weight: 600; }
+
+.faceMid {
+  flex: 0 0 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 0.8rem;
 }
 
 .desktopFightRowChevron {
@@ -411,7 +507,7 @@
 .cmpGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem 0.75rem;
+  gap: 0 0.75rem;
 }
 
 .cmpSide {
@@ -430,6 +526,7 @@
   border-radius: 10px 10px 4px 4px;
   background: var(--portrait);
   object-fit: cover;
+  object-position: center top;
 }
 
 .cmpName {
@@ -437,6 +534,7 @@
   font-size: 1.2rem;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   margin-top: 4px;
 }
@@ -490,8 +588,8 @@
   text-transform: uppercase;
   color: var(--gold);
   border-top: 1px solid var(--line);
-  padding-top: 0.6rem;
-  margin-top: 2px;
+  padding: 0.55rem 0 0.3rem;
+  margin-top: 0.5rem;
   text-align: center;
 }
 
@@ -501,7 +599,7 @@
   grid-template-columns: 1fr minmax(92px, 1.2fr) 1fr;
   align-items: center;
   gap: 6px;
-  padding: 0.35rem 0;
+  padding: 0.15rem 0;
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
 }
@@ -525,11 +623,11 @@
   align-items: center;
   gap: 7px;
   border-top: 1px solid var(--line);
-  padding-top: 0.6rem;
-  margin-top: 2px;
+  padding: 0.55rem 0 0.3rem;
+  margin-top: 0.5rem;
 }
 
-.cmpFinishHead .cmpSection { border-top: none; padding-top: 0; margin-top: 0; }
+.cmpFinishHead .cmpSection { border-top: none; padding: 0; margin-top: 0; }
 
 .cmpSegMiniGroup {
   display: flex;
@@ -554,6 +652,14 @@
   background: var(--card);
   color: var(--text);
   font-weight: 600;
+}
+
+.cmpRfPair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  justify-content: center;
+  gap: 2rem;
 }
 
 .cmpRfCol {
@@ -624,26 +730,22 @@
 
 .placementWrap {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 10px;
-}
-
-.placementCol {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.placementRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px 72px 34px minmax(0, 1fr);
+  align-items: center;
   gap: 6px;
-}
-
-.placementItemTop {
-  display: flex;
-  justify-content: space-between;
-  color: var(--mute);
   font-size: 0.72rem;
-  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
 }
 
-.placementItemTop b { color: var(--text); font-weight: 600; }
+.placementPctLeft { text-align: right; }
+.placementLabel { color: var(--mute); text-align: center; }
 
 .placementBar {
   height: 6px;
@@ -652,48 +754,149 @@
   overflow: hidden;
 }
 
+.placementBarLeft { display: flex; justify-content: flex-end; }
+
 .placementBarFill { height: 100%; background: var(--gold); }
 .placementBarFillAlt { height: 100%; background: var(--personal); }
 
-.silhouetteCol {
-  display: flex;
-  flex-direction: column;
+.targetCompare {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 300px) 56px;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 1.25rem;
 }
 
-.silhouetteCol svg { width: 56px; height: 130px; }
+.targetCompare svg { width: 56px; height: 130px; }
 .silBase { fill: var(--portrait); }
 .silFillGold { fill: var(--gold); }
 .silFillPersonal { fill: var(--personal); }
 
-.targetList { width: 100%; }
-
 .targetRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 34px 56px 34px 1fr;
   align-items: baseline;
   gap: 6px;
-  padding: 4px 0;
-  font-size: 0.68rem;
+  padding: 5px 0;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .targetRegion {
-  flex: 0 0 auto;
+  text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-size: 0.6rem;
+  color: var(--mute);
 }
 
-.targetLeader {
-  flex: 1;
-  border-bottom: 1px dotted var(--line);
-  margin-bottom: 3px;
+.targetCount { color: var(--mute); text-align: right; }
+.targetRow .targetCount:last-child { text-align: left; }
+.targetPct { font-weight: 700; text-align: right; }
+.targetRegion + .targetPct { text-align: left; }
+
+/* Striking and grappling radars. Fighter 1 is gold, fighter 2 is blue. */
+.radarKey {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+  margin-top: 0.75rem;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
 }
 
-.targetCount { color: var(--mute); flex: 0 0 auto; }
-.targetPct {
-  font-weight: 700;
-  min-width: 28px;
-  text-align: right;
-  flex: 0 0 auto;
+.radarKey span { display: flex; align-items: center; gap: 7px; }
+.radarKey i { width: 10px; height: 10px; border-radius: 3px; }
+.swatchF1 { background: var(--gold); }
+.swatchF2 { background: var(--personal); }
+
+.radarPair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 0 1.5rem;
 }
+
+.radarBlock { min-width: 0; }
+.radarBlock .cmpSection { border-top: none; }
+.radar { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto 0.5rem; }
+.radarRing { fill: none; stroke: var(--line); }
+.radarShape { fill: var(--gold); fill-opacity: 0.18; stroke: var(--gold); stroke-width: 2; }
+.radarShapeAlt { fill: var(--personal); fill-opacity: 0.18; stroke: var(--personal); stroke-width: 2; }
+.radarLabel { fill: var(--mute); font-size: 11px; }
+
+.radarRow {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.4fr) 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.radarCount { display: block; font-size: 0.65rem; font-weight: 400; color: var(--mute); }
+.statBest { font-weight: 700; }
+.statWorse { color: var(--mute); }
+
+/* How fights end */
+.finishPair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+.finishCol { min-width: 0; }
+.toneF1 { --tone: var(--gold); }
+.toneF2 { --tone: var(--personal); }
+.finishName { font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; }
+.finishTotal { font-size: 0.72rem; color: var(--mute); }
+
+.finishStack { display: flex; gap: 2px; height: 14px; margin: 6px 0; border-radius: 4px; overflow: hidden; }
+.finishStack i { flex-basis: 0; }
+
+.finishKey {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.finishKey span { display: flex; align-items: center; gap: 5px; }
+.finishKey i { width: 9px; height: 9px; border-radius: 2px; }
+
+.finish_ko { background: var(--tone); }
+.finish_sub { background: color-mix(in srgb, var(--tone) 62%, var(--card)); }
+.finish_dec { background: color-mix(in srgb, var(--tone) 36%, var(--card)); }
+.finish_other { background: color-mix(in srgb, var(--tone) 18%, var(--card)); }
+
+.fightList { container-type: inline-size; }
+
+/* Narrow list: division goes on top, corners stack photo over name */
+@container (max-width: 560px) {
+  .desktopFightRow { flex-wrap: wrap; justify-content: center; }
+  .faceMid { order: -1; flex-basis: 100%; }
+  .faceSide, .faceSideRight { flex-direction: column; text-align: center; }
+  .faceSide .faceMeta, .faceSideRight .faceMeta { justify-content: center; }
+  .finishPair { grid-template-columns: 1fr; }
+  /* The open row is pinned while scrolling, so keep it short */
+  .desktopFightRow[aria-expanded="true"] .desktopFightRowAvatar,
+  .desktopFightRow[aria-expanded="true"] .faceMid { display: none; }
+  .cmpCard { padding: 1rem 0.75rem; }
+  .cmpRfPair { gap: 0.75rem; }
+  .targetCompare { grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 0.4rem; }
+  .targetCompare svg { width: 32px; height: 80px; }
+  .targetRow { grid-template-columns: 1fr 32px 34px 32px 1fr; gap: 3px; }
+}
+

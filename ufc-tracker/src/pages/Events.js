@@ -10,10 +10,10 @@ import styles from '../styles/Events.module.css';
 const Events = () => {
   const { sortedEvents, loading, error } = useEventData();
   const [expandedEvents, setExpandedEvents] = useState(new Set());
-  const [expandedFights, setExpandedFights] = useState(new Set());
   const [darkMode, setDarkMode] = useState(true);
   const [activeCardSections, setActiveCardSections] = useState({});
   const [selectedEventKey, setSelectedEventKey] = useState(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const isDesktop = useMediaQuery('(min-width: 860px)');
 
   const toggleEvent = (eventKey) => {
@@ -21,14 +21,6 @@ const Events = () => {
       const newSet = new Set(prev);
       if (newSet.has(eventKey)) {
         newSet.delete(eventKey);
-        const eventData = sortedEvents.find(([key]) => key === eventKey)?.[1];
-        eventData?.fights.forEach(fight => {
-          setExpandedFights(prevFights => {
-            const newFightsSet = new Set(prevFights);
-            newFightsSet.delete(fight.id);
-            return newFightsSet;
-          });
-        });
         setActiveCardSections(prevSections => {
           const newSections = { ...prevSections };
           delete newSections[eventKey];
@@ -40,18 +32,6 @@ const Events = () => {
           ...prev,
           [eventKey]: 'Main Card'
         }));
-      }
-      return newSet;
-    });
-  };
-
-  const toggleFight = (fightId) => {
-    setExpandedFights(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(fightId)) {
-        newSet.delete(fightId);
-      } else {
-        newSet.add(fightId);
       }
       return newSet;
     });
@@ -110,6 +90,9 @@ const Events = () => {
           sortedEvents={upcomingEvents}
           selectedEventKey={selectedEventKey}
           onSelectEvent={setSelectedEventKey}
+          // Nothing to focus on without a selection, so keep the list open
+          collapsed={sidebarCollapsed && Boolean(selectedEntry)}
+          onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
         />
         {selectedEntry ? (
           <EventDetailPane eventKey={selectedEntry[0]} eventData={selectedEntry[1]} />
@@ -145,9 +128,7 @@ const Events = () => {
             eventKey={eventKey}
             eventData={eventData}
             isExpanded={expandedEvents.has(eventKey)}
-            expandedFights={expandedFights}
             toggleEvent={toggleEvent}
-            toggleFight={toggleFight}
             activeCardSections={activeCardSections}
             setActiveCardSections={setActiveCardSections}
           />
