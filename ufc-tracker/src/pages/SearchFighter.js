@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Sun, Moon } from 'lucide-react';
-import { addToFavorites, removeFavorite, getUserFavorites } from "../api/fighters";
+import { setFavoriteStatus, getFavoriteStatuses } from "../api/fighters";
 import supabase from "../api/supabaseClient";
 import countryCodes from '../utils/countryCodes';
 import { capitalize, getRankingDisplayForSearch } from '../utils/fighterHelpers';
@@ -115,30 +115,6 @@ const SearchFighter = () => {
     setToast(null);
   };
 
-  // Fetch current status for these fighters for this user
-  const fetchFavStatus = async (fighters) => {
-    if (!fighters.length) {
-      setFavStatus({});
-      return;
-    }
-    try {
-      const allFavorites = await getUserFavorites({ group: "Jared", priority: "favorite" });
-      const allInterested = await getUserFavorites({ group: "Jared", priority: "interested" });
-      const statusMap = {};
-      allFavorites.forEach(row => {
-        statusMap[row.fighter] = { status: "favorite", id: row.id };
-      });
-      allInterested.forEach(row => {
-        if (!statusMap[row.fighter]) {
-          statusMap[row.fighter] = { status: "interested", id: row.id };
-        }
-      });
-      setFavStatus(statusMap);
-    } catch (err) {
-      console.error("Failed to fetch favorite status:", err);
-    }
-  };
-
   // Extract unique countries and divisions from fighters
   const extractFilterOptionsCallback = useCallback((fightersData) => {
     const { countries, divisions } = extractFilterOptions(fightersData);
@@ -200,14 +176,14 @@ const SearchFighter = () => {
     // Favorites filter
     if (showFavoritesOnly) {
       filtered = filtered.filter(fighter => 
-        favStatus[fighter.name]?.status === 'favorite'
+        favStatus[fighter.id] === 'favorite'
       );
     }
 
     // Interested filter
     if (showInterestedOnly) {
       filtered = filtered.filter(fighter => 
-        favStatus[fighter.name]?.status === 'interested'
+        favStatus[fighter.id] === 'interested'
       );
     }
 
@@ -342,44 +318,37 @@ const SearchFighter = () => {
     fetchFighters();
   }, [extractFilterOptionsCallback]);
 
-  // Update favorite status when fighters change
+  // Load saved statuses once; anything clicked while this is in flight wins
   useEffect(() => {
-    if (filteredFighters.length) {
-      fetchFavStatus(filteredFighters);
-    }
-  }, [filteredFighters]);
+    getFavoriteStatuses("Jared")
+      .then(saved => setFavStatus(clicked => ({ ...saved, ...clicked })))
+      .catch(err => console.error("Failed to fetch favorite status:", err));
+  }, []);
 
-  const updateStatus = async (fighter, newStatus) => {
-    const loadingKey = `${fighter.name}-${newStatus}`;
-    setLoadingStates(prev => ({ ...prev, [loadingKey]: true }));
-    
+  // Clicking the selected button clears it; clicking the other one switches
+  const updateStatus = async (fighter, clicked) => {
+    const priority = favStatus[fighter.id] === clicked ? null : clicked;
+    setLoadingStates(prev => ({ ...prev, [fighter.id]: clicked }));
+
     try {
-      const current = favStatus[fighter.name];
-      if (current) {
-        await removeFavorite(current.id);
-      }
-      
-      if (newStatus === "none") {
-        setFavStatus((s) => ({ ...s, [fighter.name]: undefined }));
-        showToast(`Removed ${fighter.name} from your list`, "info");
+      await setFavoriteStatus({
+        fighterName: fighter.name,
+        fighter_id: fighter.id,
+        group: "Jared",
+        priority,
+      });
+      setFavStatus(prev => ({ ...prev, [fighter.id]: priority }));
+      if (priority) {
+        showToast(`${fighter.name} is now ${capitalize(priority)}`, "success");
       } else {
-        const newRow = await addToFavorites({
-          fighterName: fighter.name,
-          fighter_id: fighter.id,
-          group: "Jared",
-          priority: newStatus,
-        });
-        setFavStatus((s) => ({
-          ...s,
-          [fighter.name]: { status: newStatus, id: newRow.id },
-        }));
-        showToast(`Added ${fighter.name} to ${newStatus}s!`, "success");
+        showToast(`Removed ${fighter.name} from your list`, "info");
       }
     } catch (err) {
+      console.error("Failed to update favorite status:", err);
       showToast(`Failed to update ${fighter.name}`, "error");
     }
-    
-    setLoadingStates(prev => ({ ...prev, [loadingKey]: false }));
+
+    setLoadingStates(prev => ({ ...prev, [fighter.id]: null }));
   };
 
   return (
@@ -596,9 +565,8 @@ const SearchFighter = () => {
       <div className={styles.resultsGrid}>
         {filteredFighters.map((fighter) => {
           const fighterName = fighter.name;
-          const status = favStatus[fighterName]?.status;
-          const favoriteLoading = loadingStates[`${fighterName}-favorite`];
-          const interestedLoading = loadingStates[`${fighterName}-interested`];
+          const status = favStatus[fighter.id];
+          const saving = loadingStates[fighter.id];
           const rankings = getRankingDisplayForSearch(fighter.rankings);
           const isP4PChampion = rankings?.p4p && rankings.p4p.rank !== 'NR';
           const divisionColor = getDivisionColor(fighter.weight_class);
@@ -702,14 +670,10 @@ const SearchFighter = () => {
               <div className={styles.actionButtons}>
                 <button
                   className={`${styles.actionBtn} ${styles.favoriteBtn}${status === "favorite" ? " " + styles.selected : ""}`}
-                  onClick={() =>
-                    status === "favorite"
-                      ? updateStatus(fighter, "none")
-                      : updateStatus(fighter, "favorite")
-                  }
-                  disabled={favoriteLoading}
+                  onClick={() => updateStatus(fighter, "favorite")}
+                  disabled={Boolean(saving)}
                 >
-                  {favoriteLoading ? (
+                  {saving === "favorite" ? (
                     <LoadingSpinner size="small" styles={styles} />
                   ) : status === "favorite" ? (
                     "👑 Favorited"
@@ -720,15 +684,10 @@ const SearchFighter = () => {
                 
                 <button
                   className={`${styles.actionBtn} ${styles.interestedBtn}${status === "interested" ? " " + styles.selected : ""}`}
-                  onClick={() =>
-                    status === "interested"
-                      ? updateStatus(fighter, "none")
-                      : updateStatus(fighter, "interested")
-                  }
-                  disabled={status === "favorite" || interestedLoading}
-                  title={status === "favorite" ? "Already in favorites" : ""}
+                  onClick={() => updateStatus(fighter, "interested")}
+                  disabled={Boolean(saving)}
                 >
-                  {interestedLoading ? (
+                  {saving === "interested" ? (
                     <LoadingSpinner size="small" styles={styles} />
                   ) : status === "interested" ? (
                     "👀 Interested"

@@ -15,46 +15,56 @@ export async function searchFighters(query) {
   return data;
 }
 
-// Add to User Favorites (with duplicate prevention)
-export async function addToFavorites({ fighterName, fighter_id, group, priority }) {
-  // Prevent duplicate
-  const { data: exists, error: checkError } = await supabase
-    .from("user_favorites")
-    .select("id")
+// Set a fighter's level: "favorite", "interested", or null to remove.
+// The latest selection replaces whatever was saved, leaving at most one row.
+export async function setFavoriteStatus({ fighterName, fighter_id, group, priority }) {
+  const table = () => supabase.from("user_favorites");
+
+  const { data: rows, error: readError } = await table()
+    .select("id, priority")
     .eq("fighter_id", fighter_id)
-    .eq("user", group)
-    .eq("priority", priority);
+    .eq("user", group);
+  if (readError) throw readError;
 
-  if (checkError) {
-    console.error("Error checking for duplicate:", checkError);
-    throw checkError;
-  }
-  if (exists && exists.length > 0) {
-    throw new Error("This fighter is already saved for this user/priority.");
-  }
+  const keep = priority ? rows[0] : undefined;
 
-  const { data, error } = await supabase
-    .from("user_favorites")
-    .insert([
+  if (priority && !keep) {
+    const { error } = await table().insert([
       {
         fighter: fighterName,
-        fighter_id:  fighter_id,
+        fighter_id,
         user: group,
-        priority: priority,
-        // OMIT fighter_id entirely
+        priority,
         added_at: new Date().toISOString(),
       },
-    ])
-    .select();
-
-  if (error) {
-    console.error("Failed to add to favorites:", error);
-    throw error;
+    ]);
+    if (error) throw error;
+  } else if (keep && keep.priority !== priority) {
+    const { error } = await table().update({ priority }).eq("id", keep.id);
+    if (error) throw error;
   }
-  return data?.[0];
+
+  const extraIds = rows.filter((row) => row !== keep).map((row) => row.id);
+  if (extraIds.length) {
+    const { error } = await table().delete().in("id", extraIds);
+    if (error) throw error;
+  }
 }
 
-// Get User Favorites
+// { fighter_id: "favorite" | "interested" } for one user
+export async function getFavoriteStatuses(group) {
+  const { data, error } = await supabase
+    .from("user_favorites")
+    .select("fighter_id, priority")
+    .eq("user", group);
+  if (error) throw error;
+
+  return data.reduce((statuses, row) => {
+    if (statuses[row.fighter_id] !== "favorite") statuses[row.fighter_id] = row.priority;
+    return statuses;
+  }, {});
+}
+
 // Get User Favorites
 export async function getUserFavorites({ group, priority }) {
   // First get user favorites
@@ -110,36 +120,6 @@ export async function getUserFavorites({ group, priority }) {
   }
 
   return enrichedFavorites;
-}
-
-// Remove from Favorites
-export async function removeFavorite(id) {
-  const { error } = await supabase
-    .from("user_favorites")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    console.error("Error removing favorite:", error);
-    throw error;
-  }
-}
-
-// Update priority on an existing favorite row
-export async function updateFavoritePriority({ id, priority }) {
-  const { data, error } = await supabase
-    .from("user_favorites")
-    .update({ priority })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (error) {
-    console.error("Error updating favorite priority:", error);
-    throw error;
-  }
-
-  return data;
 }
 
 // Get all favorites for a user (for upcoming fights)
