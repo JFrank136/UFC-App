@@ -25,7 +25,7 @@ Quick reference — the five scrapers and what they touch:
 | `scrape_details.py` | Per-fighter stats + image from UFC.com profile pages | `data/ufc_details.json` |
 | `scrape_tapology.py` | Fight history + record from Tapology | `data/tapology_fighters.json` |
 | `scrape_rankings.py` | Current UFC rankings by division | `data/ufc_rankings.json` |
-| `scrape_upcoming_fights.py` | Upcoming event fight cards from Tapology | `data/upcoming_fights.json` |
+| `scrape_upcoming_fights.py` | Upcoming event fight cards from Tapology, with main/prelim/early-prelim split from UFC.com | `data/upcoming_fights.json` |
 
 `supabase/merge_fighters.py` combines details + Tapology + rankings into
 `data/fighters.json` and `data/fight_history.json`; the `supabase/upload_*.py` scripts
@@ -35,3 +35,13 @@ calling scrapers directly, except when debugging a single stage in isolation.
 `run_scheduled.py` takes a lock so only one task runs at a time (concurrent Chromes
 time out on this low-RAM machine), waits for DNS, and retries the Selenium scrapers
 and uploads once; see `scrapers/scrapers_guide.md` for the failure modes.
+
+**Recent changes (2026-10-24):** upcoming fights now get `Early Prelims` from UFC.com, and
+cancelled or replaced bouts are pruned from `upcoming_fights.json` and (via
+`upload_upcoming_fights.py`) from Supabase. Known open item: UFC 334 (2026-11-14) — Tapology
+and UFC.com disagree on six bouts, so both Donte Johnson fights are still in the table. The
+live table gets `Early Prelims` values on the next `upcoming` run.
+
+**Known open item (2026-12-12):** `scrapers/data/ufc_details.json` is 0 bytes, so
+`scrape_details.py` fails on load. Don't run merge/upload until a full details scrape has
+rebuilt it, since `upload_fighters.py` and `upload_fight_history.py` delete and reinsert.

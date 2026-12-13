@@ -35,6 +35,9 @@ Three scrapers hit UFC.com directly, each with its own fragile surface.
   individual profile page (`div.c-bio__label` with text `"Status"`, then the next
   sibling `div`) — not from the listing page itself. This is why `scrape_roster.py`
   makes one HTTP request per card on top of the Selenium-driven listing scroll.
+- A fighter whose roster `status` is `"Not Fighting"` can still be booked on a card, and
+  then has no `fighters` row even though `upcoming_fights` carries an ID. Search the raw
+  roster case-insensitively (some names are all caps) before adding a `UFC_ROSTER` entry.
 - `debug_ufc_page.html` is written on every full scrape (`driver.page_source` at the
   point all cards are loaded) — the fastest way to check whether a given run's
   "Loaded N fighter cards" count reflects a real short roster or a truncated load:
@@ -124,6 +127,11 @@ in this file — everything downstream depends on it finding the *right* fighter
 6. If it's the last name variation being tried and nothing matched cleanly, fall back to
    the first search result rather than giving up.
 
+**History limits.** `extract_fighter_data()` keeps at most 10 bouts, UFC ones first, so
+counting `fight_history` rows does not give a career record. Tapology's own totals have
+also come through wrong, and its UFC split has counted Contender Series bouts as UFC. When
+a record matters, the UFC.com profile's headline record is the one to trust.
+
 This is inherently heuristic — a genuine same-name active-and-inactive fighter pair
 could pick the wrong one. If a Tapology profile ever looks attached to the wrong person,
 this cascade (not the profile-scraping code) is where to look first.
@@ -170,7 +178,9 @@ semantic class names), which makes them more likely to break on a Tapology redes
 than typical `id`/BEM-style selectors elsewhere in this codebase:
 
 - Event list: `a[href^='/fightcenter/events/']` on `tapology.com/fightcenter?group=ufc`,
-  filtered to links containing `"ufc"` (case-insensitive) in the href.
+  filtered to links containing `"ufc"` (case-insensitive) in the href and matching
+  `/fightcenter/events/<id>-<slug>` exactly (sub-pages such as `/predictions-leaderboard`
+  are excluded).
 - Event date/time: a `<span>` whose text contains `"Date/Time:"`, value from
   `find_next_sibling("span")`.
 - Venue/location: **four fallback methods** in order — structured `li.leading-normal`
@@ -179,7 +189,7 @@ than typical `id`/BEM-style selectors elsewhere in this codebase:
   page-text regex fallback; and, as a last resort, scanning for known venue keywords
   (`"arena"`, `"apex"`, `"dome"`, etc.) in any `span.text-neutral-700`.
 - Fight card image: tried against a list of `img` selectors (`img[alt*='UFC']`,
-  `img[src*='poster']`, `img.w-4/5`, etc.) — first match wins. Saved to
+  `img[src*='poster']`, `img[class~='w-4/5']`, etc.) — first match wins. Saved to
   `ufc-tracker/public/fight_cards/<sanitized event title>.jpg`.
 - Individual fights: `li[data-controller='table-row-background']` blocks. Fighter names
   via `div.order-1 a.link-primary-red` / `div.order-2 a.link-primary-red` (order-1 is
@@ -191,8 +201,21 @@ than typical `id`/BEM-style selectors elsewhere in this codebase:
   described in `scrapers_guide.md`'s "Adding a New Fighter" section, and gets a plain
   insert instead of the `fighter_pair` upsert on the next `upload_upcoming_fights.py` run
   (see `db-schema.md`'s `upcoming_fights` gotchas).
+- **Card sections come from two sites.** Tapology's bout link text is only `Main Event` /
+  `Co-Main` / `Main Card` / `Prelim`; it has no early-prelim concept. UFC.com event pages
+  (`ufc.com/events` → each `/event/<slug>`) split bouts into `#main-card`, `#prelims-card`
+  and `#early-prelims`; each bout is `.c-listing-fight` with names in
+  `.c-listing-fight__corner-name--red` / `--blue`. Bouts are matched by normalized full-name
+  pair, then by family-name pair (spelling differs, e.g. `Lone'er` vs `Lone’er`). UFC.com
+  decides prelims vs early prelims; Tapology's finer main-card labels are kept. UFC.com only
+  splits a card once it has published one, so far-out events stay `Prelim`.
+- **Pruning.** A full scrape removes stored fights on any scraped date that are no longer on
+  the Tapology card, unless UFC.com still lists them (the sites sometimes disagree) or any
+  event failed to load. `scrape_event` returns `None` for a failed load and `[]` for a page
+  that rendered with no bouts yet. Chrome uses `page_load_strategy = "eager"`, and failed
+  events get one retry at the end of the run.
 - Run modes: `[1]` full scrape, `[2]` only try missing UUIDs, `[3]` retry failed event
-  cards — matches what `scrapers_guide.md` already documents.
+  cards (merges without pruning) — matches what `scrapers_guide.md` already documents.
 
 ---
 

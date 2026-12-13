@@ -4,13 +4,16 @@ A single-user React app for tracking UFC fighters, events, and fights (Jared's a
 
 Pages: Search (`/`), Upcoming Fights (`/upcoming`), Events (`/events`), Rankings (`/rankings`), Fighter Stats (`/stats`), Favorites (`/favorites`), Picks (`/picks`, in progress).
 
-## Current state (as of 2026-08)
+## Current state (as of 2026-12-12)
 
-A UI overhaul is in progress, page by page, aimed at replacing the original generic-feeling design (emoji headers, translucent glowing borders, gradient text) with a deliberate design system — see `docs/superpowers/specs/2026-08-*-ui-overhaul*.md` for the full spec/plan trail, and the `ufc-app-mockups` project skill for how mockups get built for future pages.
+A UI overhaul is in progress, page by page, aimed at replacing the original generic-feeling design (emoji headers, translucent glowing borders, gradient text) with a deliberate design system — see `docs/superpowers/specs/2026-08-*-ui-overhaul*.md` and `docs/superpowers/specs/2026-11-26-events-redesign-design.md` for the full spec/plan trail, and the `ufc-app-mockups` project skill for how mockups get built for future pages.
 
 - **Upcoming Fights** (`/upcoming`) — fully redesigned, both mobile (single-column, chronological card list) and desktop (list+detail split with a live countdown). This is the flagship/reference implementation for the new design system.
-- All other pages (Search, Events, Rankings, Fighter Stats, Favorites) still use the pre-overhaul visual style and haven't been touched yet.
+- **Events** (`/events`) — redesigned for desktop and phones. Both share `components/Events/FightList.js`: bouts open in place into `FightComparisonCard` (striking/grappling radars in `MatchupRadar.js`, finish-rate split bars, recent fights in `RecentFightsColumn.js`) and `FightBreakdownPanel` (strike placement). Desktop wraps it in `EventListSidebar.js` (collapsible) + `EventDetailPane.js`; below 860px `EventCard.js` renders the same list. The old `FightCard`/`BettingCard` components are gone. The list sizes itself with CSS container queries, so narrow rules follow the list width, not the screen width.
+- All other pages (Search, Rankings, Fighter Stats, Favorites) still use the pre-overhaul visual style and haven't been touched yet.
+- Finish rates on Events come from `fight_history` (which can be far shorter than a career record), and many past fights have no stored round/time.
 - Known pre-existing gaps, not yet fixed: `App.test.js` still asserts on the original CRA boilerplate text (fails, unrelated to real app behavior); `/static/images/placeholder.jpg` 404s (the `onError` fallback to a generated placeholder still works); the main-card start time shown on Upcoming Fights sometimes reflects the early-prelims time instead.
+- Fixed 2026-11-27: a decision-percentage bug (regex only matched long-form method strings like "Decision - Unanimous" instead of the real short codes `fight_history.method` actually stores, e.g. "DEC") that made Decision% always read 0 in both the new Events finish-rate toggle and the existing Upcoming Fights "Fight Finishes" comparison stat — both now fixed (`eventsDesktopHelpers.js` and `UpcomingFights.js`).
 
 ---
 

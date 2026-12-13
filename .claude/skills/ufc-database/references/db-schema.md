@@ -57,6 +57,14 @@ a fighter points back to this `id` (sometimes under a different column name, see
   `upcoming_fights.weight_class`, which is a numeric lbs string (see below). Same column
   name, different meaning, different table. Easy source of bugs if you assume consistency.
 - `sig_strikes_by_position` / `sig_strikes_by_target`: stored as JSON objects, not flat columns.
+  Each value is a combined string like `"565 (59%)"` (count and percentage together) — as of
+  2026-11, these fields exist for every fighter but were rendered nowhere in the app until the
+  Events desktop redesign's strike-placement drill-in; check before assuming a field is unused.
+- `ufc_wins_ko/sub/dec` and `ufc_losses_ko/sub/dec`: found stale for at least one fighter
+  (Diego Lopes — `ufc_losses_dec` read 0 despite all 3 UFC losses actually being decisions per
+  `fight_history`). Don't trust these aggregate columns for a finish-rate breakdown; derive the
+  KO/Sub/Dec split directly from `fight_history.method` instead (method values are short codes:
+  `"KO"`, `"TKO"`, `"SUB"`, `"DEC"` — not long-form strings like "Decision - Unanimous").
 - Populated by `scrape_details.py` (UFC.com profile stats) merged with `scrape_tapology.py`
   (record totals, method breakdowns, country/age/weight_class) via `supabase/merge_fighters.py`.
 - **Upload behavior** (`supabase/upload_fighters.py`): **full delete-then-reinsert**, same as
@@ -173,7 +181,11 @@ No listed primary-key column in examples beyond `id`; fighter FK is **`fighter_i
 - **Upload behavior** (`supabase/upload_upcoming_fights.py`): upsert on the composite key
   `(fighter_pair, event_date)` for rows where both fighter IDs are known; plain insert
   otherwise. **This is the only one of the four upload scripts that doesn't wipe the table
-  first** — genuinely safe to re-run without risk of data loss.
+  first.** It does prune afterwards: rows on upcoming dates (today or later) that appear in the
+  file but whose bout is no longer in it (cancelled or replaced opponent) are deleted, since an
+  upsert alone never removes anything. It lists them first and refuses more than 25 deletions
+  unless run with `--force-prune`. `card_section` values are `Main Event`, `Co-Main`,
+  `Main Card`, `Prelim` and `Early Prelims`.
 
 ---
 
