@@ -203,6 +203,7 @@ No listed primary-key column in examples beyond `id`; fighter FK is **`fighter_i
 ```
 
 **Gotchas:**
+- One row per `(user, fighter_id)`: `priority` is `favorite` or `interested`, never both. Enforced only by `setFavoriteStatus` in the app, not by a database constraint.
 - Fighter FK is `fighter_id` (consistent with `fight_history`, unlike `rankings`).
 - `user` is a plain name string, not an auth-system ID — this is a single-user app, and
   `"Jared"` is currently the only value in practice.
