@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { getUserFavorites, removeFavorite, updateFavoritePriority } from "../api/fighters";
+import { getUserFavorites, setFavoriteStatus } from "../api/fighters";
 import countryCodes from '../utils/countryCodes';
 import { getRankingValue, getRankingDisplay } from '../utils/fighterHelpers';
 import { getSortedItems } from '../utils/sortHelpers';
+import { mergeFavoritesByFighter, filterFavorites } from '../utils/favoritesHelpers';
 import { SkeletonCard, EmptyState, ConfirmModal } from '../components/FavoritesComponents';
 import styles from '../styles/Favorites.module.css';
 
 const Favorites = () => {
   const [priority, setPriority] = useState("all");
-  const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(false);
   const [sortBy, setSortBy] = useState("name");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -42,8 +42,7 @@ const Favorites = () => {
       });
       
       console.log('Final processed data:', allData);
-      setAllFavorites(allData);
-      filterFavorites(allData, priority, searchTerm);
+      setAllFavorites(mergeFavoritesByFighter(allData));
       
     } catch (error) {
       console.error("Error fetching favorites:", error);
@@ -51,32 +50,10 @@ const Favorites = () => {
     setLoading(false);
   };
 
-  const filterFavorites = (data, selectedPriority, q) => {
-    const query = (q || "").trim().toLowerCase();
-    let filtered = data;
-
-    if (selectedPriority !== "all") {
-      filtered = filtered.filter(fighter => fighter.priority === selectedPriority);
-    }
-
-    if (query) {
-      filtered = filtered.filter(f => {
-        const name = (f.name || f.fighter || "").toLowerCase();
-        return name.includes(query);
-      });
-    }
-
-    setFavorites(filtered);
-  };
-  
   useEffect(() => {
     fetchFavorites();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    filterFavorites(allFavorites, priority, searchTerm);
-  }, [priority, allFavorites, searchTerm]);
 
   const handleRemove = (fighter) => {
     setFighterToRemove(fighter);
@@ -85,8 +62,7 @@ const Favorites = () => {
 
   const confirmRemove = async () => {
     if (fighterToRemove) {
-      const rowId = fighterToRemove.user_favorite_id || fighterToRemove.id;
-      await removeFavorite(rowId);
+      await setFavoriteStatus({ fighter_id: fighterToRemove.fighter_id, group: "Jared", priority: null });
       fetchFavorites();
     }
     setShowConfirmModal(false);
@@ -95,10 +71,9 @@ const Favorites = () => {
 
   const handlePriorityToggle = async (fighter) => {
     try {
-      const rowId = fighter.user_favorite_id || fighter.id;
       const newPriority = fighter.priority === "favorite" ? "interested" : "favorite";
 
-      await updateFavoritePriority({ id: rowId, priority: newPriority });
+      await setFavoriteStatus({ fighter_id: fighter.fighter_id, group: "Jared", priority: newPriority });
       fetchFavorites();
 
       console.log(`Toggled ${fighter.name || fighter.fighter} from ${fighter.priority} to ${newPriority}`);
@@ -106,6 +81,8 @@ const Favorites = () => {
       console.error("Error updating priority:", error);
     }
   };
+
+  const favorites = filterFavorites(allFavorites, priority, searchTerm);
 
   const getSortedFavorites = () => {
     return getSortedItems(favorites, sortBy, getRankingValue);
@@ -124,7 +101,8 @@ const Favorites = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search fighter name..."
-              className={styles.selectInput}
+              autoComplete="off"
+              className={styles.searchInput}
             />
           </div>
 
@@ -164,7 +142,7 @@ const Favorites = () => {
               
               return (
                 <div 
-                  key={fav.fighter_id || fav.id} 
+                  key={fav.fighter_id} 
                   className={`${styles.fighterCard} ${isP4PChampion ? styles.p4pChampion : ''}`}
                 >
                   {isP4PChampion && (

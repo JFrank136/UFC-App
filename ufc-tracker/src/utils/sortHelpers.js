@@ -29,7 +29,8 @@ export const sortByName = (a, b) => {
  * Sort fighters by recently added (newest first)
  */
 export const sortByRecent = (a, b) => {
-  return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  // favorites rows carry added_at; created_at there is the fighter record's
+  return new Date(b.added_at || b.created_at || 0) - new Date(a.added_at || a.created_at || 0);
 };
 
 /**

@@ -46,6 +46,7 @@
   letter-spacing: 0.5px;
 }
 
+.searchInput,
 .selectInput {
   padding: 0.75rem 1rem;
   background: rgba(255, 255, 255, 0.05);
@@ -57,6 +58,13 @@
   cursor: pointer;
   transition: all 0.3s ease;
   width: 100%;
+}
+
+.searchInput {
+  cursor: text;
+}
+
+.selectInput {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -73,11 +81,13 @@
   padding: 0.5rem;
 }
 
+.searchInput:hover,
 .selectInput:hover {
   background-color: rgba(255, 255, 255, 0.08);
   border-color: #2563eb;
 }
 
+.searchInput:focus,
 .selectInput:focus {
   outline: none;
   border-color: #2563eb;
